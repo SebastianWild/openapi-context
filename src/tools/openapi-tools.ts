@@ -108,10 +108,10 @@ function createNoSpecError() {
         text:
           "**No OpenAPI Spec Available**\n\n" +
           "No OpenAPI specification has been loaded. To fix this:\n\n" +
-          "1. Mount your OpenAPI file to `/app/spec` in the container\n" +
+          "1. Mount your OpenAPI file to `/app/spec` in the container, **or** set `OPENAPI_SPEC_URL` to an `http`/`https` URL\n" +
           "2. Restart the MCP server\n" +
           "3. The spec will auto-load when the server starts\n\n" +
-          '💡 Make sure your Docker volume mount is configured: `-v "/path/to/your/openapi.yaml:/app/spec:ro"`\n\n' +
+          '💡 Volume example: `-v "/path/to/your/openapi.yaml:/app/spec:ro"` — or URL example: `-e OPENAPI_SPEC_URL=https://example.com/openapi.yaml`\n\n' +
           "📚 **Need detailed setup help?** Call the `help()` tool for comprehensive configuration instructions and troubleshooting tips.",
       },
     ],
@@ -1313,8 +1313,9 @@ export function registerOpenAPITools(server: McpServer, _config: Config) {
 
       if (!hasSchema) {
         helpText += "## Setup Instructions (No Spec Loaded)\n\n";
-        helpText += "To load an OpenAPI specification, you need to mount your spec file to the container:\n\n";
-        helpText += "**MCP Client Configuration:**\n";
+        helpText +=
+          "Load a spec by **mounting a file** at `/app/spec` **or** by setting **`OPENAPI_SPEC_URL`** to an `http`/`https` URL (URL takes precedence when set).\n\n";
+        helpText += "**MCP Client Configuration (volume):**\n";
         helpText += "```json\n";
         helpText += "{\n";
         helpText += '  "openapi-context": {\n';
@@ -1327,11 +1328,25 @@ export function registerOpenAPITools(server: McpServer, _config: Config) {
         helpText += "  }\n";
         helpText += "}\n";
         helpText += "```\n\n";
+        helpText += "**MCP Client Configuration (URL):**\n";
+        helpText += "```json\n";
+        helpText += "{\n";
+        helpText += '  "openapi-context": {\n';
+        helpText += '    "command": "docker",\n';
+        helpText += '    "args": [\n';
+        helpText += '      "run", "--rm", "-i",\n';
+        helpText += '      "-e", "OPENAPI_SPEC_URL=https://example.com/openapi.yaml",\n';
+        helpText += '      "djankies/openapi-context:latest"\n';
+        helpText += "    ]\n";
+        helpText += "  }\n";
+        helpText += "}\n";
+        helpText += "```\n\n";
         helpText += "**Important Notes:**\n";
-        helpText += "- Replace `/path/to/your/openapi.yaml` with the actual path to your OpenAPI spec file\n";
-        helpText += "- The spec must be mounted to `/app/spec` inside the container\n";
+        helpText += "- With a volume: mount your file to `/app/spec` inside the container\n";
+        helpText +=
+          "- With `OPENAPI_SPEC_URL`: only `http` and `https` are allowed; the URL is trusted configuration (same trust model as choosing a mount path)\n";
         helpText += "- Supported formats: `.yaml`, `.yml`, `.json`\n";
-        helpText += "- The server will automatically load the spec when it starts\n";
+        helpText += "- The server automatically loads the spec when it starts\n";
         helpText += "- Restart your MCP client after updating the configuration\n\n";
 
         helpText += "**Example Paths:**\n";

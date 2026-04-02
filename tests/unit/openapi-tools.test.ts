@@ -495,6 +495,7 @@ describe("OpenAPI Tools", () => {
         expect(result.content[0].text).toContain("⚠️ No OpenAPI Spec Currently Loaded");
         expect(result.content[0].text).toContain("Setup Instructions (No Spec Loaded)");
         expect(result.content[0].text).toContain("MCP Client Configuration");
+        expect(result.content[0].text).toContain("OPENAPI_SPEC_URL");
         expect(result.content[0].text).toContain("/app/spec:ro");
         expect(result.content[0].text).toContain("djankies/openapi-context:latest");
         expect(result.content[0].text).toContain("Troubleshooting:");

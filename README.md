@@ -17,6 +17,21 @@
 }
 ```
 
+To load the spec from a URL instead of a volume, set `OPENAPI_SPEC_URL` to an `http` or `https` URL (this takes precedence over `/app/spec` when set):
+
+```json
+{
+  "openapi-context": {
+    "command": "docker",
+    "args": [
+      "run", "--rm", "-i",
+      "-e", "OPENAPI_SPEC_URL=https://example.com/openapi.yaml",
+      "djankies/openapi-context:latest"
+    ]
+  }
+}
+```
+
 That's it. Your LLM now has API hotwheels.
 
 ## 🎯 Why This Exists
@@ -210,6 +225,12 @@ Use index=2000 to continue reading.
 }
 ```
 
+### Load spec from URL
+
+If `OPENAPI_SPEC_URL` is set to a non-empty `http` or `https` URL, the server loads that document at startup and ignores `/app/spec`. The URL is normalized to a canonical form and stored as the loaded spec’s source path in metadata.
+
+Treat this like a volume mount: it comes from your MCP/Docker configuration and should point at a spec you trust. Loading from arbitrary URLs can reach internal networks if misconfigured.
+
 ### Multiple APIs
 
 Each API gets its own instance with dedicated tool contexts:
@@ -241,7 +262,10 @@ Each API gets its own instance with dedicated tool contexts:
 |----------|-------------|---------|
 | `LOG_LEVEL` | Logging verbosity (`error`, `warn`, `info`, `debug`) | `info` |
 | `MAX_SPEC_SIZE` | Maximum OpenAPI spec file size in MB | `10` |
+| `OPENAPI_SPEC_URL` | Load spec from this `http`/`https` URL at startup (overrides `/app/spec` when set) | _(unset)_ |
 | `MCP_MODE` | Server mode (`stdio` for MCP, `http` for debugging) | `stdio` |
+| `PORT` | HTTP server port when `MCP_MODE=http` | `3000` |
+| `HOST` | HTTP bind address when `MCP_MODE=http` | `0.0.0.0` |
 
 ## 🧪 HTTP Mode (Development & Debugging)
 
@@ -251,6 +275,15 @@ Test the server independently:
 docker run --rm -p 3000:3000 \
   -e MCP_MODE=http \
   -v "/path/to/spec.yaml:/app/spec:ro" \
+  djankies/openapi-context:latest
+```
+
+Or with a remote spec:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e MCP_MODE=http \
+  -e OPENAPI_SPEC_URL=https://example.com/openapi.yaml \
   djankies/openapi-context:latest
 ```
 

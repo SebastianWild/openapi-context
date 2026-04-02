@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { Config } from "./types.js";
 import { registerAllTools } from "./tools/register-tools.js";
+import { normalizeOpenApiSpecUrl } from "./spec-url.js";
 
 /**
  * Load configuration from environment variables
@@ -56,21 +57,48 @@ class OpenAPIMCPServer {
   }
 
   /**
-   * Auto-load OpenAPI spec from /app/spec file
+   * Auto-load OpenAPI spec from OPENAPI_SPEC_URL (if set) or /app/spec file
    */
   private async autoLoadSpec(): Promise<void> {
     try {
       const fs = await import("fs/promises");
       const { schemaStore } = await import("./schema-store.js");
 
+      const specUrlEnv = process.env.OPENAPI_SPEC_URL?.trim() ?? "";
+
+      if (specUrlEnv.length > 0) {
+        let canonicalUrl: string;
+        try {
+          canonicalUrl = normalizeOpenApiSpecUrl(specUrlEnv);
+        } catch (error) {
+          console.error("Invalid OPENAPI_SPEC_URL:", error instanceof Error ? error.message : error);
+          console.log("💡 Set OPENAPI_SPEC_URL to an http(s) URL, or unset it to use /app/spec instead");
+          return;
+        }
+
+        console.log(`Auto-loading OpenAPI spec from URL: ${canonicalUrl}`);
+
+        try {
+          const result = await schemaStore.loadSchema(canonicalUrl);
+          const metadata = schemaStore.getMetadata();
+          console.log(`✓ Auto-loaded: ${metadata?.title} v${metadata?.version}`);
+          console.log(`✓ ${result.operationCount} operations available`);
+          console.log(`✓ Ready for queries`);
+        } catch (error) {
+          console.error("Failed to auto-load OpenAPI spec from URL:", error);
+          console.log("💡 Ensure the URL returns a valid OpenAPI 3.1 specification");
+        }
+        return;
+      }
+
       const specPath = "/app/spec";
 
-      // Check if spec file exists
       try {
         await fs.access(specPath);
       } catch {
         console.log("No OpenAPI spec file found at /app/spec. Running without auto-loaded spec.");
         console.log('💡 Mount your OpenAPI file: -v "/path/to/your/openapi.yaml:/app/spec:ro"');
+        console.log("💡 Or set OPENAPI_SPEC_URL to an http(s) URL to load the spec from the network");
         return;
       }
 

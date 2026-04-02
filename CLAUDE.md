@@ -21,7 +21,7 @@ This is an OpenAPI Context MCP (Model Context Protocol) Server that automaticall
 
 ### Architecture Patterns
 
-- **Direct loading**: Server loads the OpenAPI file mounted at `/app/spec` at startup
+- **Direct loading**: At startup, if `OPENAPI_SPEC_URL` is set to a non-empty `http`/`https` URL, the server loads that URL; otherwise it loads the file at `/app/spec` when present
 - **In-memory storage**: Uses `SchemaStore` class instead of database for fast access - all OpenAPI data is parsed and stored in memory
 - **Dynamic tool descriptions**: Tool descriptions are generated at runtime based on the loaded OpenAPI spec (e.g., "List endpoints from Petstore API v1.0.0 (15 operations)")
 - **Single spec model**: Only one OpenAPI spec is loaded at a time, simplifying the architecture
@@ -72,7 +72,7 @@ npx vitest tests/integration/mcp-server.test.ts --run
 
 3. **MCP Client Compatibility**: The server includes specific handling for transport events and graceful shutdown to prevent hanging in clients like Windsurf.
 
-4. **Direct File Loading**: The server expects the OpenAPI spec to be mounted at `/app/spec`, eliminating the need for file filtering or selection logic.
+4. **Spec source**: Use a volume at `/app/spec` or set `OPENAPI_SPEC_URL`; URL mode takes precedence when the variable is set. Only `http` and `https` URLs are accepted.
 
 ## Common Development Patterns
 
@@ -104,7 +104,7 @@ const currentSchema = schemaStore.getCurrentSchema();
 
 ## Environment Configuration
 
-The server runs in stdio mode by default for MCP compatibility. Set `MCP_MODE=http` for HTTP server mode during development. Mount your OpenAPI file to `/app/spec` when using Docker.
+The server runs in stdio mode by default for MCP compatibility. Set `MCP_MODE=http` for HTTP server mode during development. Provide a spec via `/app/spec` (volume) or `OPENAPI_SPEC_URL` (`http`/`https` only). When `OPENAPI_SPEC_URL` is set, it overrides the file path.
 
 ### Environment Variables in MCP Config
 
@@ -125,7 +125,24 @@ Environment variables can be passed through Docker args in MCP configurations:
 }
 ```
 
-Available variables: `LOG_LEVEL`, `MAX_SPEC_SIZE`, `MCP_MODE`, `PORT`, `HOST`
+Example using a URL instead of a volume:
+
+```json
+{
+  "openapi-context": {
+    "command": "docker",
+    "args": [
+      "run", "--rm", "-i",
+      "-e", "OPENAPI_SPEC_URL=https://example.com/openapi.yaml",
+      "djankies/openapi-context:latest"
+    ]
+  }
+}
+```
+
+Available variables: `LOG_LEVEL`, `MAX_SPEC_SIZE`, `OPENAPI_SPEC_URL`, `MCP_MODE`, `PORT`, `HOST`
+
+`OPENAPI_SPEC_URL` is trusted configuration (same trust model as choosing a mount path). A malicious or mistaken URL could target internal services—document this for operators.
 
 ### HTTP Mode
 
@@ -133,7 +150,7 @@ The server supports HTTP mode (`MCP_MODE=http`) for development and debugging:
 - Runs BOTH HTTP server AND MCP stdio transport simultaneously  
 - HTTP endpoints: `GET /` (server info), `GET /health` (health check with spec details)
 - Use cases: debugging spec loading, health monitoring, integration testing
-- Setup: `docker run -p 3000:3000 -e MCP_MODE=http -v spec.yaml:/app/spec:ro image`
+- Setup: `docker run -p 3000:3000 -e MCP_MODE=http -v spec.yaml:/app/spec:ro image` or add `-e OPENAPI_SPEC_URL=https://...` instead of a volume
 
 ## Testing Considerations
 
