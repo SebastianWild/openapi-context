@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: Simple Test API
+  version: 1.0.0
+  description: A minimal API for testing
+servers:
+  - url: https://api.example.com/v1
+    description: Production server
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, timestamp]
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy, degraded, unhealthy]
+                  timestamp:
+                    type: string
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+  /echo:
+    post:
+      operationId: postEcho
+      summary: Echo endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+            examples:
+              default:
+                summary: Simple echo
+                value:
+                  message: Hello, world!
+      responses:
+        "200":
+          description: Echo response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  echo:
+                    type: string
+                  receivedAt:
+                    type: string
+              examples:
+                default:
+                  summary: Simple echo response
+                  value:
+                    echo: Hello, world!
+                    receivedAt: "2023-01-01T12:00:00Z"

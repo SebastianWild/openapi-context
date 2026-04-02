@@ -191,6 +191,7 @@ coverage/
 
 # Runtime data
 data/
+!tests/data/
 logs/
 *.log
 logs.txt

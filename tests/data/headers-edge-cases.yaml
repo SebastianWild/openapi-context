@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  title: Headers Edge Cases API
+  version: 1.0.0
+  description: Synthetic operations for response header formatting and edge cases
+paths:
+  /empty-headers:
+    get:
+      operationId: emptyHeaders
+      summary: Empty headers object on success
+      responses:
+        "200":
+          description: Success with empty headers
+          headers: {}
+  /no-responses-op:
+    get:
+      operationId: noResponses
+      summary: No response entries
+      responses: {}
+  /malformed-headers:
+    get:
+      operationId: malformedHeaders
+      summary: Malformed or partial header schemas
+      responses:
+        "200":
+          description: Malformed header definitions
+          headers:
+            X-No-Schema:
+              description: Header without schema property
+            X-Empty-Schema:
+              description: Empty schema ref
+              schema:
+                $ref: "#/components/schemas/EmptyHeaderSchema"
+            X-No-Type:
+              description: Schema without type
+              schema:
+                description: no type field
+            X-Invalid-Type:
+              description: Non-standard type string
+              schema:
+                type: objectid
+  /complex-headers:
+    get:
+      operationId: complexHeaders
+      summary: Rich header schemas
+      responses:
+        "200":
+          description: Success with varied header schemas
+          headers:
+            X-Array-Header:
+              description: Array of strings
+              schema:
+                type: array
+                items:
+                  type: string
+            X-Object-Header:
+              description: Object header
+              schema:
+                type: object
+                properties:
+                  a:
+                    type: string
+            X-Enum-Header:
+              description: Enum values
+              schema:
+                type: string
+                enum: [value1, value2, value3]
+            X-Pattern-Header:
+              description: Pattern constraint
+              schema:
+                type: string
+                pattern: "^[a-z]+$"
+            X-MinMax-Header:
+              description: Min/max constraint
+              schema:
+                type: integer
+                minimum: 1
+                maximum: 100
+  /security-headers:
+    get:
+      operationId: securityHeaders
+      summary: Security-related headers
+      responses:
+        "200":
+          description: Security headers
+          headers:
+            X-Content-Type-Options:
+              description: Prevents MIME type sniffing
+              schema:
+                type: string
+                enum: [nosniff]
+            X-Frame-Options:
+              description: Clickjacking protection
+              schema:
+                type: string
+                enum: [DENY]
+            Strict-Transport-Security:
+              description: HSTS header
+              schema:
+                type: string
+            Content-Security-Policy:
+              description: CSP directives
+              schema:
+                type: string
+  /vendor-extensions:
+    get:
+      operationId: vendorExtensions
+      summary: Vendor extensions on headers
+      responses:
+        "200":
+          description: Success
+          headers:
+            X-Custom-Header:
+              description: Custom header
+              x-vendor-meta: true
+              schema:
+                type: string
+  /status-variations:
+    get:
+      operationId: statusVariations
+      summary: Multiple statuses including auth challenge
+      responses:
+        "100":
+          description: Continue
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: Resource location
+              schema:
+                type: string
+                format: uri
+        "301":
+          description: Moved permanently
+          headers:
+            Location:
+              description: Redirect location
+              schema:
+                type: string
+        "401":
+          description: Unauthorized
+          headers:
+            WWW-Authenticate:
+              description: Authentication challenge
+              schema:
+                type: string
+        "500":
+          description: Server error
+          headers:
+            X-Error-ID:
+              description: Error correlation identifier
+              schema:
+                type: string
+        default:
+          description: Fallback for unmatched status codes
+  /required-headers:
+    get:
+      operationId: requiredHeaders
+      summary: Required flags on headers
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Required-True:
+              required: true
+              description: Explicitly required
+              schema:
+                type: string
+            X-No-Required:
+              description: No required field
+              schema:
+                type: string
+            X-Required-False:
+              required: false
+              description: Explicitly not required
+              schema:
+                type: string
+  /error-only:
+    get:
+      operationId: errorOnly
+      summary: Only error response
+      responses:
+        "404":
+          description: Not found
+components:
+  schemas:
+    EmptyHeaderSchema: {}
