@@ -1,9 +1,6 @@
 # Multi-stage Docker build for OpenAPI Context MCP Server
 FROM node:22-alpine AS builder
 
-# Update npm to fix security vulnerabilities
-RUN npm install -g npm@latest
-
 # Add metadata labels
 LABEL org.opencontainers.image.title="OpenAPI Context MCP Server"
 LABEL org.opencontainers.image.description="MCP server for querying OpenAPI 3.1 specifications with 13 tools for endpoint discovery, schema retrieval, header inspection, and API exploration"
@@ -18,9 +15,6 @@ RUN npm ci --only=production
 
 FROM node:22-alpine AS development
 
-# Update npm to fix security vulnerabilities
-RUN npm install -g npm@latest
-
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -30,9 +24,6 @@ COPY tsconfig.json ./
 RUN npm run build
 
 FROM node:22-alpine AS production
-
-# Update npm to fix security vulnerabilities (though not used in production)
-RUN npm install -g npm@latest
 
 WORKDIR /app
 
